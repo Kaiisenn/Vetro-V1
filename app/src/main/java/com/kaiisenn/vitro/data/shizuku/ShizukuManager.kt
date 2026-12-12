@@ -85,7 +85,16 @@ object ShizukuManager {
             return@withContext CommandResult(1, "", "Shizuku permission is not granted")
         }
         try {
-            val process = Shizuku.newProcess(arrayOf("sh", "-c", command), null, null)
+            val method = Shizuku::class.java.getDeclaredMethod(
+                "newProcess",
+                Array<String>::class.java,
+                Array<String>::class.java,
+                String::class.java
+            ).apply { isAccessible = true }
+            val process = method.invoke(
+                null,
+                *arrayOf<Any?>(arrayOf("sh", "-c", command), null, null)
+            ) as? Process ?: error("Shizuku returned an invalid process")
             val stdout = process.inputStream.bufferedReader().use { it.readText() }
             val stderr = process.errorStream.bufferedReader().use { it.readText() }
             val exitCode = process.waitFor()
